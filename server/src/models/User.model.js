@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema(
     fullName: {
       type: String,
       required: true,
+      trim: true,
     },
     email: {
       type: String,
@@ -19,10 +20,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 8,
+      select: false,
     },
     bio: {
       type: String,
       default: '',
+      trim: true,
     },
     profilePicture: {
       type: String,
@@ -39,6 +42,7 @@ const userSchema = new mongoose.Schema(
     location: {
       type: String,
       default: '',
+      trim: true,
     },
     isOnboarded: {
       type: Boolean,
@@ -54,19 +58,18 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// pre-save hook to hash password
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+// pre save hook to hash password
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
 
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-
-    next();
-  } catch (error) {
-    next(error);
-  }
+  const salt = await bcrypt.genSalt(12);
+  this.password = await bcrypt.hash(this.password, salt);
 });
+
+// compare password method
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password);
+};
 
 const User = mongoose.model('User', userSchema);
 
