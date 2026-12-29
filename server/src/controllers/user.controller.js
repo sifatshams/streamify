@@ -330,3 +330,48 @@ export const acceptFriendRequest = async (req, res) => {
     await session.endSession();
   }
 };
+
+export const getFriendRequest = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const [incomingRequests, acceptedRequests] = await Promise.all([
+      // get pending incoming requests
+      FriendRequest.find({
+        recipient: userId,
+        status: 'pending',
+      })
+        .populate(
+          'sender',
+          'fullName profilePicture nativeLanguage learningLanguage',
+        )
+        .sort({ createdAt: -1 })
+        .lean(),
+
+      // get requests sent by me that were accepted
+      FriendRequest.find({
+        sender: userId,
+        status: 'accepted',
+      })
+        .populate(
+          'recipient',
+          'fullName profilePicture nativeLanguage learningLanguage',
+        )
+        .sort({ updatedAt: -1 })
+        .lean(),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      incomingRequests,
+      acceptedRequests,
+    });
+  } catch (error) {
+    console.error('Error fetching friend requests:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
