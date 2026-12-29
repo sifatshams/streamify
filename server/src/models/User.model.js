@@ -68,7 +68,9 @@ userSchema.pre('save', async function () {
 
 // compare password method
 userSchema.methods.comparePassword = async function (candidatePassword) {
-  return bcrypt.compare(candidatePassword, this.password);
+  const isMatch = await bcrypt.compare(candidatePassword, this.password);
+
+  return isMatch;
 };
 
 const User = mongoose.model('User', userSchema);
