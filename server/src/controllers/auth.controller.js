@@ -86,14 +86,14 @@ export const signup = async (req, res) => {
       profilePicture,
     });
 
-    // stream
+    // create user on stream chat
     try {
       await upsertStreamUser({
         id: newUser._id.toString(),
         name: newUser.fullName,
         image: newUser.profilePicture || '',
       });
-      console.log(`Stream user created from ${newUser.fullName}`);
+      console.log(`Stream user created for ${newUser.fullName}`);
     } catch (error) {
       console.log('Error creating Stream user:', error);
     }
