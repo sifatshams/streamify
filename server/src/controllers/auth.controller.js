@@ -261,9 +261,13 @@ export const onboard = async (req, res) => {
     };
 
     // validate required fields
-    const missingFields = Object.entries(normalizedData)
-      .filter(([, value]) => !value)
-      .map(([field]) => field);
+    const missingFields = [
+      !normalizedData.fullName && 'fullName',
+      !normalizedData.bio && 'bio',
+      !normalizedData.nativeLanguage && 'nativeLanguage',
+      !normalizedData.learningLanguage && 'learningLanguage',
+      !normalizedData.location && 'location',
+    ].filter(Boolean);
 
     if (missingFields.length > 0) {
       return res.status(400).json({
