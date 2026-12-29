@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
+import { upsertStreamUser } from '../lib/stream.js';
 import User from '../models/User.model.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -84,6 +85,18 @@ export const signup = async (req, res) => {
       password,
       profilePicture,
     });
+
+    // stream
+    try {
+      await upsertStreamUser({
+        id: newUser._id.toString(),
+        name: newUser.fullName,
+        image: newUser.profilePicture || '',
+      });
+      console.log(`Stream user created from ${newUser.fullName}`);
+    } catch (error) {
+      console.log('Error creating Stream user:', error);
+    }
 
     // generate jwt token
     const token = jwt.sign(
