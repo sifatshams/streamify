@@ -76,7 +76,7 @@ export const signup = async (req, res) => {
     // generate default avatar
     const avatarSeed = randomUUID();
 
-    const profilePicture = `https://api.dicebear.com/10.x/lorelei/svg?seed=${avatarSeed}`;
+    const profilePicture = `https://api.dicebear.com/10.x/adventurer/svg?seed=${avatarSeed}&backgroundColor=ffffff`;
 
     // create new user
     const newUser = await User.create({
