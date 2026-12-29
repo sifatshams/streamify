@@ -234,8 +234,132 @@ export const logout = async (req, res) => {
   }
 };
 
-export default {
-  signup,
-  login,
-  logout,
+export const onboard = async (req, res) => {
+  try {
+    // get authenticated user id
+    const userId = req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required',
+      });
+    }
+
+    // get and normalize user input
+    const { fullName, bio, nativeLanguage, learningLanguage, location } =
+      req.body || {};
+
+    const normalizedData = {
+      fullName: typeof fullName === 'string' ? fullName.trim() : '',
+      bio: typeof bio === 'string' ? bio.trim() : '',
+      nativeLanguage:
+        typeof nativeLanguage === 'string' ? nativeLanguage.trim() : '',
+      learningLanguage:
+        typeof learningLanguage === 'string' ? learningLanguage.trim() : '',
+      location: typeof location === 'string' ? location.trim() : '',
+    };
+
+    // validate required fields
+    const missingFields = Object.entries(normalizedData)
+      .filter(([, value]) => !value)
+      .map(([field]) => field);
+
+    if (missingFields.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'All fields are required',
+        missingFields,
+      });
+    }
+
+    // validate full name
+    if (
+      normalizedData.fullName.length < 2 ||
+      normalizedData.fullName.length > 50
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Full name must be between 2 and 50 characters',
+      });
+    }
+
+    // validate bio
+    if (normalizedData.bio.length > 300) {
+      return res.status(400).json({
+        success: false,
+        message: 'Bio cannot exceed 300 characters',
+      });
+    }
+
+    // validate language fields
+    if (
+      normalizedData.nativeLanguage.length > 50 ||
+      normalizedData.learningLanguage.length > 50
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Language name cannot exceed 50 characters',
+      });
+    }
+
+    // validate location
+    if (normalizedData.location.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Location cannot exceed 100 characters',
+      });
+    }
+
+    // update user profile
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      {
+        $set: {
+          ...normalizedData,
+          isOnboarded: true,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    ).select('-password');
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    // sync updated user with stream
+    try {
+      await upsertStreamUser({
+        id: updatedUser._id.toString(),
+        name: updatedUser.fullName,
+        image: updatedUser.profilePicture || '',
+        bio: updatedUser.bio,
+        nativeLanguage: updatedUser.nativeLanguage,
+        learningLanguage: updatedUser.learningLanguage,
+        location: updatedUser.location,
+      });
+    } catch (streamError) {
+      console.error('Stream user sync error:', streamError);
+    }
+
+    // return updated user
+    return res.status(200).json({
+      success: true,
+      message: 'Onboarding completed successfully',
+      user: updatedUser,
+    });
+  } catch (error) {
+    console.error('Onboarding error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
 };
