@@ -4,6 +4,7 @@ import 'dotenv/config';
 import express from 'express';
 import connectDB from './lib/db.js';
 import authRouter from './routes/auth.route.js';
+import userRouter from './routes/user.route.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,6 +26,7 @@ app.get('/', (req, res) => {
 
 // api endpoints
 app.use('/api/auth', authRouter);
+app.use('/api/users', userRouter);
 
 // database connect first then start the server
 connectDB().then(() => {
