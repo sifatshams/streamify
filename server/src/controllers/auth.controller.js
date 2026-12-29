@@ -343,11 +343,11 @@ export const onboard = async (req, res) => {
         id: updatedUser._id.toString(),
         name: updatedUser.fullName,
         image: updatedUser.profilePicture || '',
-        bio: updatedUser.bio,
-        nativeLanguage: updatedUser.nativeLanguage,
-        learningLanguage: updatedUser.learningLanguage,
-        location: updatedUser.location,
       });
+
+      console.log(
+        `Stream user updated after onboarding for ${updatedUser.fullName}`,
+      );
     } catch (streamError) {
       console.error('Stream user sync error:', streamError);
     }
@@ -366,4 +366,13 @@ export const onboard = async (req, res) => {
       message: 'Internal server error',
     });
   }
+};
+
+export const getProfile = async (req, res) => {
+  const user = req.user;
+
+  return res.status(200).json({
+    success: true,
+    user,
+  });
 };
