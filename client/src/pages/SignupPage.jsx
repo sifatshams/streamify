@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ShipWheelIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { axiosInstance } from '../lib/axios';
+import { signup } from '../lib/api';
 
 const SignupPage = () => {
   const [signupData, setSignupData] = useState({
@@ -13,11 +13,12 @@ const SignupPage = () => {
 
   const queryClient = useQueryClient();
 
-  const { isPending, error, mutate } = useMutation({
-    mutationFn: async (userData) => {
-      const res = await axiosInstance.post('/auth/signup', userData);
-      return res.data;
-    },
+  const {
+    isPending,
+    error,
+    mutate: signupMutation,
+  } = useMutation({
+    mutationFn: signup,
 
     onSuccess: async () => {
       await queryClient.invalidateQueries({
@@ -31,7 +32,7 @@ const SignupPage = () => {
 
     if (isPending) return;
 
-    mutate({
+    signupMutation({
       fullName: signupData.fullName.trim(),
       email: signupData.email.trim(),
       password: signupData.password,
