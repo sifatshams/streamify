@@ -1,8 +1,9 @@
 import { Toaster } from 'react-hot-toast';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import { useQuery } from '@tanstack/react-query';
-import { axiosInstance } from './lib/axios';
+import PageLoader from './components/PageLoader';
+import useAuthUser from './hooks/useAuthUser';
+
 import CallPage from './pages/CallPage';
 import ChatPage from './pages/ChatPage';
 import HomePage from './pages/HomePage';
@@ -12,21 +13,25 @@ import OnboardingPage from './pages/OnboardingPage';
 import SignupPage from './pages/SignupPage';
 
 const App = () => {
-  const {
-    data: authData,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['authUser'],
+  const { isLoading, authUser } = useAuthUser();
 
-    queryFn: async () => {
-      const res = await axiosInstance.get('/auth/profile');
-      return res.data;
-    },
-    retry: false, // auth check
-  });
+  const isAuthenticated = Boolean(authUser);
+  const isOnboarded = Boolean(authUser?.isOnboarded);
 
-  const authUser = authData?.user;
+  if (isLoading) return <PageLoader />;
+
+  // protect authenticated routes
+  const protectedRoute = (Component) => {
+    if (!isAuthenticated) {
+      return <Navigate to="/login" replace />;
+    }
+
+    if (!isOnboarded) {
+      return <Navigate to="/onboarding" replace />;
+    }
+
+    return <Component />;
+  };
 
   return (
     <div className="h-screen" data-theme="night">
@@ -44,32 +49,60 @@ const App = () => {
       />
 
       <Routes>
+        {/* home route */}
+        <Route path="/" element={protectedRoute(HomePage)} />
+
         {/* public routes */}
         <Route
-          path="/"
-          element={authUser ? <HomePage /> : <Navigate to="/login" />}
-        />
-        <Route
           path="/login"
-          element={!authUser ? <LoginPage /> : <Navigate to="/" />}
+          element={
+            isAuthenticated ? (
+              <Navigate to={isOnboarded ? '/' : '/onboarding'} replace />
+            ) : (
+              <LoginPage />
+            )
+          }
         />
+
         <Route
           path="/signup"
-          element={!authUser ? <SignupPage /> : <Navigate to="/" />}
+          element={
+            isAuthenticated ? (
+              <Navigate to={isOnboarded ? '/' : '/onboarding'} replace />
+            ) : (
+              <SignupPage />
+            )
+          }
         />
-        <Route path="/onboarding" element={<OnboardingPage />} />
+
+        {/* onboarding route */}
         <Route
-          path="/chat"
-          element={authUser ? <ChatPage /> : <Navigate to="/login" />}
+          path="/onboarding"
+          element={
+            isAuthenticated ? (
+              isOnboarded ? (
+                <Navigate to="/" replace />
+              ) : (
+                <OnboardingPage />
+              )
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
         />
+
+        {/* protected routes */}
+        <Route path="/chat" element={protectedRoute(ChatPage)} />
+
         <Route
           path="/notifications"
-          element={authUser ? <NotificationsPage /> : <Navigate to="/login" />}
+          element={protectedRoute(NotificationsPage)}
         />
-        <Route
-          path="/call"
-          element={authUser ? <CallPage /> : <Navigate to="/login" />}
-        />
+
+        <Route path="/call" element={protectedRoute(CallPage)} />
+
+        {/* fallback route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
   );
