@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { login } from '../lib/api';
 
 const useLogin = () => {
@@ -15,7 +15,11 @@ const useLogin = () => {
     },
   });
 
-  return { error, isPending, loginMutation: mutate };
+  return {
+    error,
+    isPending,
+    loginMutation: mutate,
+  };
 };
 
 export default useLogin;
