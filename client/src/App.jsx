@@ -1,7 +1,9 @@
 import { Toaster } from 'react-hot-toast';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
+import Layout from './components/Layout';
 import PageLoader from './components/PageLoader';
+
 import useAuthUser from './hooks/useAuthUser';
 
 import CallPage from './pages/CallPage';
@@ -21,7 +23,7 @@ const App = () => {
   if (isLoading) return <PageLoader />;
 
   // protect authenticated routes
-  const protectedRoute = (Component) => {
+  const protectedRoute = (element) => {
     if (!isAuthenticated) {
       return <Navigate to="/login" replace />;
     }
@@ -30,7 +32,7 @@ const App = () => {
       return <Navigate to="/onboarding" replace />;
     }
 
-    return <Component />;
+    return element;
   };
 
   return (
@@ -50,7 +52,14 @@ const App = () => {
 
       <Routes>
         {/* home route */}
-        <Route path="/" element={protectedRoute(HomePage)} />
+        <Route
+          path="/"
+          element={protectedRoute(
+            <Layout>
+              <HomePage />
+            </Layout>,
+          )}
+        />
 
         {/* public routes */}
         <Route
@@ -92,14 +101,14 @@ const App = () => {
         />
 
         {/* protected routes */}
-        <Route path="/chat" element={protectedRoute(ChatPage)} />
+        <Route path="/chat" element={protectedRoute(<ChatPage />)} />
 
         <Route
           path="/notifications"
-          element={protectedRoute(NotificationsPage)}
+          element={protectedRoute(<NotificationsPage />)}
         />
 
-        <Route path="/call" element={protectedRoute(CallPage)} />
+        <Route path="/call" element={protectedRoute(<CallPage />)} />
 
         {/* fallback route */}
         <Route path="*" element={<Navigate to="/" replace />} />
